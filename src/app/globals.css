@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf6ef;
+  --foreground: #2b2622;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    system-ui, -apple-system, sans-serif;
+}
