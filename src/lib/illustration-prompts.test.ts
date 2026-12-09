@@ -14,4 +14,15 @@ describe('illustration prompts', () => {
     expect(prompt).toContain('I have a red apple.');
     expect(prompt).toContain(ILLUSTRATION_STYLE);
   });
+
+  it('uses the selected style when provided', () => {
+    const prompt = buildCoverPrompt('T', 'watercolor');
+    expect(prompt).toContain('watercolor');
+    expect(prompt).not.toContain(ILLUSTRATION_STYLE);
+  });
+
+  it('falls back to default style for unknown style key', () => {
+    const prompt = buildPagePrompt('A scene.', 'unknown');
+    expect(prompt).toContain(ILLUSTRATION_STYLE);
+  });
 });

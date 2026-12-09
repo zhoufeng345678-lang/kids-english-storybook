@@ -22,12 +22,17 @@ export async function POST(
 
   const pages = JSON.parse(story.pages) as StoryPage[];
 
+  const body: unknown = await _request.json().catch(() => null);
+  const style = (body && typeof body === 'object' && 'style' in body)
+    ? String((body as { style?: unknown }).style ?? '')
+    : '';
+
   try {
     // 封面 + 各页并行生成(MXAPI 支持并发,6-7 张约 30-40s)
     const results = await Promise.all([
-      generateAndSaveImage(buildCoverPrompt(story.title), `cover-${story.id}`),
+      generateAndSaveImage(buildCoverPrompt(story.title, style), `cover-${story.id}`),
       ...pages.map((page) =>
-        generateAndSaveImage(buildPagePrompt(page.text), `page-${story.id}-${page.index}`),
+        generateAndSaveImage(buildPagePrompt(page.text, style), `page-${story.id}-${page.index}`),
       ),
     ]);
 

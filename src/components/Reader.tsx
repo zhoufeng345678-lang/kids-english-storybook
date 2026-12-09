@@ -57,8 +57,10 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
     ...pages.map((page): Slide => ({ kind: 'page', page })),
   ];
   const [index, setIndex] = useState(0);
+  const [reading, setReading] = useState(false);
   const total = slides.length;
   const touchStartX = useRef<number | null>(null);
+  const stopRef = useRef(false);
 
   const speak = useCallback((text: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -84,6 +86,45 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
+
+  const startReading = useCallback(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (pages.length === 0) return;
+
+    stopRef.current = false;
+    setReading(true);
+
+    let i = 0;
+    const speakNext = () => {
+      if (stopRef.current || i >= pages.length) {
+        setReading(false);
+        return;
+      }
+      setIndex(i + 1); // 第 0 页是封面,正文从 slide 1 开始
+      const utterance = new SpeechSynthesisUtterance(pages[i].text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.8;
+      utterance.onend = () => {
+        i += 1;
+        speakNext();
+      };
+      utterance.onerror = () => {
+        i += 1;
+        speakNext();
+      };
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    };
+    speakNext();
+  }, [pages]);
+
+  const stopReading = useCallback(() => {
+    stopRef.current = true;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setReading(false);
+  }, []);
 
   const slide = slides[index];
 
@@ -142,21 +183,9 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
           ← 上一页
         </button>
 
-        <div className="flex items-center gap-3">
-          {slide.kind === 'page' && (
-            <button
-              type="button"
-              onClick={() => speak(slide.page.text)}
-              className="rounded-lg border border-stone-300 px-3 py-2 text-lg"
-              aria-label="朗读本页"
-            >
-              🔊
-            </button>
-          )}
-          <span className="text-sm text-stone-500">
-            {index + 1} / {total}
-          </span>
-        </div>
+        <span className="text-sm text-stone-500">
+          {index + 1} / {total}
+        </span>
 
         <button
           type="button"
@@ -168,8 +197,29 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         </button>
       </div>
 
+      {pages.length > 0 && (
+        <div className="mt-3 flex items-center justify-center gap-3">
+          {slide.kind === 'page' && (
+            <button
+              type="button"
+              onClick={() => speak(slide.page.text)}
+              className="rounded-lg border border-stone-300 px-4 py-2 text-sm"
+            >
+              🔊 朗读本页
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={reading ? stopReading : startReading}
+            className="rounded-lg border border-amber-300 px-4 py-2 text-sm text-amber-700"
+          >
+            {reading ? '■ 停止' : '▶ 朗读全文'}
+          </button>
+        </div>
+      )}
+
       {slide.kind === 'page' && targetWords.length > 0 && (
-        <p className="mt-3 text-center text-xs text-stone-400">点击高亮单词可听发音</p>
+        <p className="mt-2 text-center text-xs text-stone-400">点击高亮单词可听发音</p>
       )}
     </div>
   );

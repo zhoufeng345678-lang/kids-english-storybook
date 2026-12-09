@@ -11,3 +11,16 @@ body {
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
     system-ui, -apple-system, sans-serif;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  body {
+    background: #fff;
+  }
+}

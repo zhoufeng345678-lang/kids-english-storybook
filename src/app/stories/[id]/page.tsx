@@ -27,7 +27,12 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
         <Link href="/stories" className="text-sm text-amber-700">
           ← 我的故事
         </Link>
-        <ShareButton storyId={story.id} />
+        <div className="flex items-center gap-2">
+          <Link href={`/stories/${story.id}/export`} className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-600 transition-colors hover:bg-stone-100">
+            导出
+          </Link>
+          <ShareButton storyId={story.id} />
+        </div>
       </div>
 
       <Reader
