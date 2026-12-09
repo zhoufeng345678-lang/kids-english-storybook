@@ -7,16 +7,11 @@ import os from 'os';
 const execFileAsync = promisify(execFile);
 
 const STORAGE_DIR = path.join(process.cwd(), 'storage', 'videos');
+const TTS_VOICE = process.env.TTS_VOICE || 'Samantha';
 
 interface VideoSlide {
   imagePath: string;
   subtitle: string;
-  duration: number;
-}
-
-function durationForText(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(3, Math.min(8, 2 + words * 0.6));
 }
 
 function imageUrlToPath(imageUrl: string): string {
@@ -24,8 +19,30 @@ function imageUrlToPath(imageUrl: string): string {
   return path.join(process.cwd(), 'storage', rel);
 }
 
+async function generateNarration(text: string, outPath: string): Promise<void> {
+  await execFileAsync('say', ['-v', TTS_VOICE, '-o', outPath, text]);
+}
+
+async function getDuration(filePath: string): Promise<number> {
+  const { stdout } = await execFileAsync('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'format=duration',
+    '-of',
+    'default=noprint_wrappers=1:nokey=1',
+    filePath,
+  ]);
+  const value = parseFloat(stdout.trim());
+  return Number.isNaN(value) ? 3 : value;
+}
+
 async function buildSegment(slide: VideoSlide, index: number, workDir: string): Promise<string> {
-  const outPath = path.join(workDir, `seg-${index}.mp4`);
+  const narrationFile = path.join(workDir, `narr-${index}.m4a`);
+  await generateNarration(slide.subtitle, narrationFile);
+  const narrationDuration = await getDuration(narrationFile);
+  const duration = narrationDuration + 1; // 每页旁白后留 1s 停顿
+
   const subtitleFile = path.join(workDir, `sub-${index}.txt`);
   await writeFile(subtitleFile, slide.subtitle, 'utf8');
 
@@ -37,24 +54,31 @@ async function buildSegment(slide: VideoSlide, index: number, workDir: string): 
     'format=yuv420p[v]',
   ].join(',');
 
+  const outPath = path.join(workDir, `seg-${index}.mp4`);
   await execFileAsync('ffmpeg', [
     '-y',
     '-loop',
     '1',
     '-i',
     slide.imagePath,
-    '-t',
-    slide.duration.toFixed(1),
+    '-i',
+    narrationFile,
     '-filter_complex',
     filter,
     '-map',
     '[v]',
+    '-map',
+    '1:a',
     '-c:v',
     'libx264',
     '-r',
     '25',
+    '-c:a',
+    'aac',
+    '-af',
+    'apad',
     '-t',
-    slide.duration.toFixed(1),
+    duration.toFixed(1),
     outPath,
   ]);
   return outPath;
@@ -86,19 +110,11 @@ export async function generateStoryVideo(input: {
 }): Promise<string> {
   const slides: VideoSlide[] = [];
   if (input.coverImageUrl) {
-    slides.push({
-      imagePath: imageUrlToPath(input.coverImageUrl),
-      subtitle: input.title,
-      duration: 4,
-    });
+    slides.push({ imagePath: imageUrlToPath(input.coverImageUrl), subtitle: input.title });
   }
   for (const page of input.pages) {
     if (page.imageUrl) {
-      slides.push({
-        imagePath: imageUrlToPath(page.imageUrl),
-        subtitle: page.text,
-        duration: durationForText(page.text),
-      });
+      slides.push({ imagePath: imageUrlToPath(page.imageUrl), subtitle: page.text });
     }
   }
   if (slides.length === 0) {
