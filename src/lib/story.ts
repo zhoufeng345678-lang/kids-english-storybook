@@ -17,6 +17,7 @@ export interface StoryPage {
   index: number;
   text: string;
   highlight: string[];
+  imageUrl?: string;
 }
 
 export interface Story {

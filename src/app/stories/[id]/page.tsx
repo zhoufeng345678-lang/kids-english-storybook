@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { escapeRegExp, type StoryPage } from '@/lib/story';
+import IllustrateButton from './IllustrateButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,17 +40,36 @@ export default async function ReaderPage({ params }: { params: Promise<{ id: str
 
   const targetWords = JSON.parse(story.targetWords) as string[];
   const pages = JSON.parse(story.pages) as StoryPage[];
+  const hasImages = Boolean(story.coverImageUrl) || pages.some((p) => p.imageUrl);
 
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link href="/stories" className="text-sm text-amber-700">
         ← 我的故事
       </Link>
+
+      {story.coverImageUrl && (
+        <img
+          src={story.coverImageUrl}
+          alt={story.title}
+          className="mt-4 w-full aspect-square rounded-2xl object-cover shadow-sm"
+        />
+      )}
+
       <h1 className="mt-4 text-3xl font-bold">{story.title}</h1>
+
+      {!hasImages && <IllustrateButton storyId={story.id} />}
 
       <div className="mt-6 space-y-4">
         {pages.map((page) => (
           <section key={page.index} className="rounded-2xl bg-white p-6 shadow-sm">
+            {page.imageUrl && (
+              <img
+                src={page.imageUrl}
+                alt=""
+                className="mb-4 w-full aspect-square rounded-xl object-cover"
+              />
+            )}
             <p className="text-xl leading-relaxed">
               <HighlightedText text={page.text} words={targetWords} />
             </p>
