@@ -51,7 +51,7 @@ export default function IllustrateButton({ storyId }: IllustrateButtonProps) {
           disabled={loading}
           className="rounded-lg bg-amber-500 px-5 py-2 font-medium text-white transition-colors hover:bg-amber-600 disabled:opacity-50"
         >
-          {loading ? '生成插画中(约 30 秒)…' : '生成插画'}
+          {loading ? '生成插画中(约 1 分钟)…' : '生成插画'}
         </button>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}

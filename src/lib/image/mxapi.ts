@@ -13,9 +13,18 @@ interface MxapiError {
 }
 
 export class MxapiImageProvider implements ImageProvider {
-  async generateImage(prompt: string, size = '1024x1024'): Promise<GeneratedImage> {
+  async generateImage(
+    prompt: string,
+    size = '1024x1024',
+    referenceImages?: string[],
+  ): Promise<GeneratedImage> {
     if (!API_KEY) {
       throw new Error('IMAGE_API_KEY 未配置');
+    }
+
+    const body: Record<string, unknown> = { model: MODEL, prompt, size, n: 1 };
+    if (referenceImages && referenceImages.length > 0) {
+      body.reference_images = referenceImages;
     }
 
     const res = await fetch(`${BASE_URL}/images/generations`, {
@@ -24,12 +33,12 @@ export class MxapiImageProvider implements ImageProvider {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${API_KEY}`,
       },
-      body: JSON.stringify({ model: MODEL, prompt, size, n: 1 }),
+      body: JSON.stringify(body),
     });
 
     if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`MXAPI 图像生成失败 ${res.status}: ${body}`);
+      const errBody = await res.text();
+      throw new Error(`MXAPI 图像生成失败 ${res.status}: ${errBody}`);
     }
 
     const json = (await res.json()) as MxapiSuccess | MxapiError;
@@ -45,7 +54,7 @@ export class MxapiImageProvider implements ImageProvider {
     }
     const data = new Uint8Array(await imgRes.arrayBuffer());
     const contentType = imgRes.headers.get('content-type') ?? 'image/png';
-    return { data, contentType };
+    return { data, contentType, sourceUrl: url };
   }
 }
 

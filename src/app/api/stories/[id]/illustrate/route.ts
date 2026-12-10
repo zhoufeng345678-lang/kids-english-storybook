@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { generateAndSaveImage } from '@/lib/illustration';
-import { buildCoverPrompt, buildPagePrompt } from '@/lib/illustration-prompts';
+import { generateIllustrations } from '@/lib/illustration';
 import { type StoryPage } from '@/lib/story';
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const session = await auth();
@@ -22,26 +21,18 @@ export async function POST(
 
   const pages = JSON.parse(story.pages) as StoryPage[];
 
-  const body: unknown = await _request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const style = (body && typeof body === 'object' && 'style' in body)
     ? String((body as { style?: unknown }).style ?? '')
     : '';
 
   try {
-    // 封面 + 各页并行生成(MXAPI 支持并发,6-7 张约 30-40s)
-    const results = await Promise.all([
-      generateAndSaveImage(buildCoverPrompt(story.title, style), `cover-${story.id}`),
-      ...pages.map((page) =>
-        generateAndSaveImage(buildPagePrompt(page.text, style), `page-${story.id}-${page.index}`),
-      ),
-    ]);
-
-    const coverImageUrl = results[0];
-    const pageImageUrls = results.slice(1);
-    const illustrated: StoryPage[] = pages.map((page, i) => ({
-      ...page,
-      imageUrl: pageImageUrls[i],
-    }));
+    const { coverImageUrl, pages: illustrated } = await generateIllustrations({
+      storyId: story.id,
+      title: story.title,
+      pages,
+      style,
+    });
 
     const updated = await prisma.storyBook.update({
       where: { id },
