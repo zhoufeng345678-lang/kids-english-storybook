@@ -38,6 +38,7 @@ model StoryBook {
   title         String
   level         String
   targetWords   String // JSON-encoded string[]
+  characters    String? // JSON-encoded StoryCharacter[]
   coverImageUrl String?
   pages         String // JSON-encoded StoryPage[]
   style         String?

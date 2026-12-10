@@ -68,12 +68,12 @@ describe('validateStory', () => {
   };
 
   it('accepts a valid story', () => {
-    expect(validateStory(valid, ['apple', 'red', 'eat'], 'primary-low')).toEqual([]);
+    expect(validateStory(valid, ['apple', 'red', 'eat'], 5)).toEqual([]);
   });
 
   it('flags missing words', () => {
     const s = { ...valid, pages: valid.pages.slice(0, 1) };
-    expect(validateStory(s, ['apple', 'red', 'eat'], 'primary-low')).toContain('缺少目标词: red');
+    expect(validateStory(s, ['apple', 'red', 'eat'], 5)).toContain('缺少目标词: red');
   });
 
   it('flags out-of-range page count', () => {
@@ -81,12 +81,12 @@ describe('validateStory', () => {
       ...valid,
       pages: Array.from({ length: 10 }, (_, i) => ({ index: i, text: 'A page.', highlight: [] as string[] })),
     };
-    const messages = validateStory(tooMany, ['apple', 'red', 'eat'], 'primary-low');
+    const messages = validateStory(tooMany, ['apple', 'red', 'eat'], 5);
     expect(messages.some((m) => m.includes('页数'))).toBe(true);
   });
 
   it('flags empty title', () => {
-    expect(validateStory({ ...valid, title: '' }, ['apple', 'red', 'eat'], 'primary-low')).toContain('标题为空');
+    expect(validateStory({ ...valid, title: '' }, ['apple', 'red', 'eat'], 5)).toContain('标题为空');
   });
 });
 

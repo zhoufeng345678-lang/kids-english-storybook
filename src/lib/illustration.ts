@@ -2,8 +2,8 @@ import { mkdir, writeFile, readFile } from 'fs/promises';
 import path from 'path';
 import { getImageProvider, uploadToMxapiTempImage } from './image/mxapi';
 import { type GeneratedImage } from './image/types';
-import { buildCoverPrompt, buildPagePrompt } from './illustration-prompts';
-import { type StoryPage } from './story';
+import { buildCoverPrompt, buildPagePrompt, buildCharacterSheetPrompt } from './illustration-prompts';
+import { type StoryPage, type StoryCharacter } from './story';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'storage', 'uploads');
 
@@ -37,10 +37,11 @@ export async function generateIllustrations(input: {
   pages: StoryPage[];
   style?: string;
   characterImageUrl?: string | null;
+  characters?: StoryCharacter[];
 }): Promise<{ coverImageUrl: string; pages: StoryPage[] }> {
   const provider = getImageProvider();
 
-  // 上传主角图到 MXAPI 临时图床,作为角色参考图
+  // 1. 上传主角图到 MXAPI 临时图床(如有)
   let characterRef: string | null = null;
   if (input.characterImageUrl) {
     const filename = path.basename(input.characterImageUrl);
@@ -53,24 +54,39 @@ export async function generateIllustrations(input: {
     );
   }
 
-  // 1. 封面:有主角图则以其为参考;否则封面自行确立角色
-  const coverPrompt = characterRef
-    ? `${buildCoverPrompt(input.title, input.style)} The main character is the character shown in the reference image.`
+  // 2. 生成「角色设定图」锚定所有角色(含主角 + 配角),保证跨页一致
+  let sheetRef: string | null = null;
+  const characters = input.characters ?? [];
+  if (characters.length > 0) {
+    const sheet = await provider.generateImage(
+      buildCharacterSheetPrompt(characters, Boolean(characterRef)),
+      undefined,
+      characterRef ? [characterRef] : undefined,
+    );
+    sheetRef = sheet.sourceUrl;
+  }
+
+  // 参考图优先级:角色设定图 > 主角图
+  const baseRef = sheetRef ?? characterRef;
+
+  // 3. 封面
+  const coverPrompt = baseRef
+    ? `${buildCoverPrompt(input.title, input.style)} Keep the same characters as the reference image.`
     : buildCoverPrompt(input.title, input.style);
   const cover = await provider.generateImage(
     coverPrompt,
     undefined,
-    characterRef ? [characterRef] : undefined,
+    baseRef ? [baseRef] : undefined,
   );
 
-  // 各页参考图:有主角图用主角图,否则用封面
-  const pageRef = characterRef ?? cover.sourceUrl;
+  // 各页参考图:角色设定图/主角图,否则用封面
+  const pageRef = baseRef ?? cover.sourceUrl;
 
-  // 2. 逐页生成,参考图保持角色一致
+  // 4. 逐页生成,参考图保持所有角色一致
   const pageImages = await Promise.all(
     input.pages.map((page) =>
       provider.generateImage(
-        `${buildPagePrompt(page.text, input.style)} Keep the exact same character appearance as the reference image.`,
+        `${buildPagePrompt(page.text, input.style)} Keep the exact same characters as the reference image.`,
         undefined,
         [pageRef],
       ),

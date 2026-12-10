@@ -2,16 +2,17 @@ export type Level = 'primary-low' | 'primary-mid' | 'primary-high';
 
 export interface LevelConfig {
   label: string;
-  minPages: number;
-  maxPages: number;
   sentenceGuide: string;
 }
 
 export const LEVELS: Record<Level, LevelConfig> = {
-  'primary-low': { label: '小学低段', minPages: 5, maxPages: 6, sentenceGuide: '每页 1 句,重复句式' },
-  'primary-mid': { label: '小学中段', minPages: 6, maxPages: 8, sentenceGuide: '每页 1-2 句' },
-  'primary-high': { label: '小学高段', minPages: 7, maxPages: 9, sentenceGuide: '每页 2-3 句,简单段落' },
+  'primary-low': { label: '小学低段', sentenceGuide: '每页 1 句,重复句式' },
+  'primary-mid': { label: '小学中段', sentenceGuide: '每页 1-2 句' },
+  'primary-high': { label: '小学高段', sentenceGuide: '每页 2-3 句,简单段落' },
 };
+
+export const PAGE_COUNT_MIN = 5;
+export const PAGE_COUNT_MAX = 10;
 
 export interface StoryPage {
   index: number;
@@ -20,10 +21,16 @@ export interface StoryPage {
   imageUrl?: string;
 }
 
+export interface StoryCharacter {
+  name: string;
+  description: string;
+}
+
 export interface Story {
   title: string;
   level: string;
   targetWords: string[];
+  characters?: StoryCharacter[];
   pages: StoryPage[];
 }
 
@@ -48,17 +55,16 @@ export function findMissingWords(story: Story, targetWords: string[]): string[] 
   });
 }
 
-export function validateStory(story: Story, targetWords: string[], level: Level): string[] {
+export function validateStory(story: Story, targetWords: string[], targetPageCount: number): string[] {
   const issues: string[] = [];
 
   if (!story.title || story.title.trim() === '') {
     issues.push('标题为空');
   }
 
-  const config = LEVELS[level];
   const pageCount = story.pages.length;
-  if (pageCount < config.minPages || pageCount > config.maxPages) {
-    issues.push(`页数 ${pageCount} 超出范围 ${config.minPages}-${config.maxPages}`);
+  if (pageCount < targetPageCount - 1 || pageCount > targetPageCount + 1) {
+    issues.push(`页数 ${pageCount} 与目标 ${targetPageCount} 页偏差过大`);
   }
 
   story.pages.forEach((page, i) => {

@@ -27,6 +27,7 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
   const [cards, setCards] = useState<WordCardDto[]>(initialCards);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [level, setLevel] = useState('primary-low');
+  const [pageCount, setPageCount] = useState(6);
   const [word, setWord] = useState('');
   const [translation, setTranslation] = useState('');
   const [error, setError] = useState('');
@@ -112,7 +113,7 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
     const res = await fetch('/api/stories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wordIds: Array.from(selected), level }),
+      body: JSON.stringify({ wordIds: Array.from(selected), level, pageCount }),
     });
     const json = await res.json();
     if (!json.success) {
@@ -219,7 +220,7 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
 
       <div className="rounded-2xl bg-cream p-5 shadow-soft">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium text-inksoft">难度</span>
             <div className="flex gap-2">
               {LEVEL_OPTIONS.map((opt) => (
@@ -235,6 +236,18 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
                 </button>
               ))}
             </div>
+            <span className="ml-2 text-sm font-medium text-inksoft">页数</span>
+            <select
+              value={pageCount}
+              onChange={(e) => setPageCount(Number(e.target.value))}
+              className="rounded-xl border border-[#e7dccb] bg-paper px-3 py-2 text-sm font-semibold"
+            >
+              {[5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n} 页
+                </option>
+              ))}
+            </select>
           </div>
           <button
             type="button"

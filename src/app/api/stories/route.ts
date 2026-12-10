@@ -23,7 +23,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const { wordIds, level } = parsed.data;
+  const { wordIds, level, pageCount } = parsed.data;
 
   const cards = await prisma.wordCard.findMany({
     where: { id: { in: wordIds }, userId: session.user.id },
@@ -44,14 +44,14 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     let candidate: Story;
     try {
-      const raw = await generateStoryText(buildUserPrompt(targetWords, level, feedback));
+      const raw = await generateStoryText(buildUserPrompt(targetWords, level, pageCount, feedback));
       candidate = parseStoryResponse(raw);
     } catch (err) {
       lastIssues = [err instanceof Error ? err.message : '解析失败'];
       continue;
     }
 
-    const issues = validateStory(candidate, targetWords, level);
+    const issues = validateStory(candidate, targetWords, pageCount);
     if (issues.length === 0) {
       story = candidate;
       break;
@@ -72,6 +72,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       title: story.title,
       level,
       targetWords: JSON.stringify(story.targetWords),
+      characters: story.characters ? JSON.stringify(story.characters) : null,
       pages: JSON.stringify(story.pages),
     },
   });

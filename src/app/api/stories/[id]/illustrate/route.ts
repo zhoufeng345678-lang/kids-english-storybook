@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { generateIllustrations } from '@/lib/illustration';
-import { type StoryPage } from '@/lib/story';
+import { type StoryPage, type StoryCharacter } from '@/lib/story';
 
 export async function POST(
   request: Request,
@@ -20,6 +20,7 @@ export async function POST(
   }
 
   const pages = JSON.parse(story.pages) as StoryPage[];
+  const characters = story.characters ? (JSON.parse(story.characters) as StoryCharacter[]) : [];
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
 
@@ -35,6 +36,7 @@ export async function POST(
       pages,
       style,
       characterImageUrl: user?.characterImageUrl ?? null,
+      characters,
     });
 
     const updated = await prisma.storyBook.update({

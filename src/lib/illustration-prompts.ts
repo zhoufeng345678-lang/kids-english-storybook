@@ -1,3 +1,5 @@
+import { type StoryCharacter } from './story';
+
 export const ILLUSTRATION_STYLE =
   "cute children's picture book illustration, soft rounded shapes, bright warm colors, simple clean background";
 
@@ -28,4 +30,15 @@ export function buildCoverPrompt(title: string, style?: string): string {
 
 export function buildPagePrompt(text: string, style?: string): string {
   return `${resolveStyle(style)}. Scene illustrating: ${text}`;
+}
+
+export function buildCharacterSheetPrompt(
+  characters: StoryCharacter[],
+  hasMainReference: boolean,
+): string {
+  const list = characters.map((c, i) => `${i + 1}) ${c.name}: ${c.description}`).join('. ');
+  const main = hasMainReference
+    ? ' The main character (first in the list) must match the reference image exactly.'
+    : '';
+  return `Character lineup sheet for a children's picture book, showing every character side by side in the same consistent style. ${list}.${main}`;
 }

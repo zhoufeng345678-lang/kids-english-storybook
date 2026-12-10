@@ -26,6 +26,7 @@ export const wordSchema = z.object({
 export const generateStorySchema = z.object({
   wordIds: z.array(z.string().min(1)).min(3, '至少选择 3 个单词').max(5, '最多选择 5 个单词'),
   level: z.enum(['primary-low', 'primary-mid', 'primary-high']),
+  pageCount: z.number().int().min(5, '页数最少 5 页').max(10, '页数最多 10 页'),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

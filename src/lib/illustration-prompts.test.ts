@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCoverPrompt, buildPagePrompt, ILLUSTRATION_STYLE } from './illustration-prompts';
+import { buildCoverPrompt, buildPagePrompt, buildCharacterSheetPrompt, ILLUSTRATION_STYLE } from './illustration-prompts';
 
 describe('illustration prompts', () => {
   it('cover prompt includes title, style, and forbids text', () => {
@@ -24,5 +24,27 @@ describe('illustration prompts', () => {
   it('falls back to default style for unknown style key', () => {
     const prompt = buildPagePrompt('A scene.', 'unknown');
     expect(prompt).toContain(ILLUSTRATION_STYLE);
+  });
+
+  it('character sheet lists all characters with descriptions', () => {
+    const prompt = buildCharacterSheetPrompt(
+      [
+        { name: 'the boy', description: 'a boy with brown hair' },
+        { name: 'the cat', description: 'a white cat' },
+      ],
+      false,
+    );
+    expect(prompt).toContain('the boy');
+    expect(prompt).toContain('the cat');
+    expect(prompt).toContain('brown hair');
+    expect(prompt).toContain('lineup');
+  });
+
+  it('character sheet mentions main reference when provided', () => {
+    const prompt = buildCharacterSheetPrompt(
+      [{ name: 'the boy', description: 'a boy with brown hair' }],
+      true,
+    );
+    expect(prompt).toContain('reference image');
   });
 });
