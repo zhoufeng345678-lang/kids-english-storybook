@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { escapeRegExp, type StoryPage } from '@/lib/story';
+import { cleanForSpeech } from '@/lib/speech';
 
 interface ReaderProps {
   title: string;
@@ -97,7 +98,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
 
   const speak = useCallback((text: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(cleanForSpeech(text));
     utterance.lang = 'en-US';
     if (voiceRef.current) utterance.voice = voiceRef.current;
     utterance.rate = 0.8;
@@ -146,7 +147,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         return;
       }
       setIndex(i + 1); // 第 0 页是封面,正文从 slide 1 开始
-      const utterance = new SpeechSynthesisUtterance(pages[i].text);
+      const utterance = new SpeechSynthesisUtterance(cleanForSpeech(pages[i].text));
       utterance.lang = 'en-US';
       if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.rate = 0.8;

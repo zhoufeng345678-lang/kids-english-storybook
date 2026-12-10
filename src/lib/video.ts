@@ -3,6 +3,7 @@ import { promisify } from 'util';
 import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import os from 'os';
+import { cleanForSpeech } from './speech';
 
 const execFileAsync = promisify(execFile);
 
@@ -20,7 +21,7 @@ function imageUrlToPath(imageUrl: string): string {
 }
 
 async function generateNarration(text: string, outPath: string): Promise<void> {
-  await execFileAsync('say', ['-v', TTS_VOICE, '-o', outPath, text]);
+  await execFileAsync('say', ['-v', TTS_VOICE, '-o', outPath, cleanForSpeech(text)]);
 }
 
 async function getDuration(filePath: string): Promise<number> {
