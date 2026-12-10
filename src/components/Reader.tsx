@@ -51,6 +51,38 @@ function Highlighted({
   return <>{nodes}</>;
 }
 
+const PREFERRED_FEMALE_VOICES = [
+  'Samantha',
+  'Google US English',
+  'Microsoft Aria',
+  'Microsoft Jenny',
+  'Aria',
+  'Jenny',
+  'Karen',
+  'Moira',
+  'Tessa',
+  'Fiona',
+  'Victoria',
+  'Allison',
+  'Ava',
+  'Susan',
+  'Serena',
+  'Zoe',
+];
+
+function pickEnglishVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (voices.length === 0) return null;
+  const english = voices.filter((v) => v.lang?.toLowerCase().startsWith('en'));
+  if (english.length === 0) return null;
+  for (const name of PREFERRED_FEMALE_VOICES) {
+    const match = english.find((v) => v.name.toLowerCase().includes(name.toLowerCase()));
+    if (match) return match;
+  }
+  return english[0];
+}
+
 export default function Reader({ title, coverImageUrl, pages, targetWords }: ReaderProps) {
   const slides: Slide[] = [
     { kind: 'cover', title, imageUrl: coverImageUrl },
@@ -61,12 +93,15 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
   const total = slides.length;
   const touchStartX = useRef<number | null>(null);
   const stopRef = useRef(false);
+  const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
 
   const speak = useCallback((text: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
+    if (voiceRef.current) utterance.voice = voiceRef.current;
     utterance.rate = 0.8;
+    utterance.pitch = 1;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   }, []);
@@ -87,6 +122,16 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const load = () => {
+      voiceRef.current = pickEnglishVoice();
+    };
+    load();
+    window.speechSynthesis.addEventListener('voiceschanged', load);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', load);
+  }, []);
+
   const startReading = useCallback(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (pages.length === 0) return;
@@ -103,7 +148,9 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
       setIndex(i + 1); // 第 0 页是封面,正文从 slide 1 开始
       const utterance = new SpeechSynthesisUtterance(pages[i].text);
       utterance.lang = 'en-US';
+      if (voiceRef.current) utterance.voice = voiceRef.current;
       utterance.rate = 0.8;
+      utterance.pitch = 1;
       utterance.onend = () => {
         i += 1;
         speakNext();
