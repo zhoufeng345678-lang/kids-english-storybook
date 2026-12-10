@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import LogoutButton from '@/components/LogoutButton';
+import DeleteStoryButton from '@/components/DeleteStoryButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,10 @@ export default async function StoriesPage() {
                     {LEVEL_LABELS[story.level] ?? story.level}
                   </div>
                 </div>
-                <span className="text-stone-400">→</span>
+                <div className="flex shrink-0 items-center gap-3">
+                  <DeleteStoryButton storyId={story.id} />
+                  <span className="text-stone-400">→</span>
+                </div>
               </Link>
             </li>
           ))}

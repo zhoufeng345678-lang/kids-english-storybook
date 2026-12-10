@@ -32,6 +32,9 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editWord, setEditWord] = useState('');
+  const [editTranslation, setEditTranslation] = useState('');
 
   async function addWord(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,6 +64,30 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
       next.delete(id);
       return next;
     });
+  }
+
+  function startEdit(card: WordCardDto) {
+    setEditingId(card.id);
+    setEditWord(card.word);
+    setEditTranslation(card.translation ?? '');
+  }
+
+  async function saveEdit(id: string) {
+    setBusy(true);
+    setError('');
+    const res = await fetch(`/api/words/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ word: editWord, translation: editTranslation || undefined }),
+    });
+    const json = await res.json();
+    setBusy(false);
+    if (!json.success) {
+      setError(json.error ?? '保存失败');
+      return;
+    }
+    setCards((prev) => prev.map((c) => (c.id === id ? json.data : c)));
+    setEditingId(null);
   }
 
   function toggle(id: string) {
@@ -142,19 +169,46 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
                   onChange={() => toggle(card.id)}
                   className="h-4 w-4"
                 />
-                <div className="flex-1">
-                  <span className="font-semibold">{card.word}</span>
-                  {card.translation && (
-                    <span className="ml-2 text-sm text-stone-500">{card.translation}</span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => removeWord(card.id)}
-                  className="text-sm text-stone-400 hover:text-red-600"
-                >
-                  删除
-                </button>
+                {editingId === card.id ? (
+                  <div className="flex flex-1 gap-2">
+                    <input
+                      value={editWord}
+                      onChange={(e) => setEditWord(e.target.value)}
+                      className="w-1/2 rounded border border-stone-300 px-2 py-1"
+                    />
+                    <input
+                      value={editTranslation}
+                      onChange={(e) => setEditTranslation(e.target.value)}
+                      placeholder="释义"
+                      className="w-1/2 rounded border border-stone-300 px-2 py-1"
+                    />
+                    <button type="button" onClick={() => saveEdit(card.id)} className="text-sm text-amber-700">
+                      保存
+                    </button>
+                    <button type="button" onClick={() => setEditingId(null)} className="text-sm text-stone-500">
+                      取消
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex-1">
+                      <span className="font-semibold">{card.word}</span>
+                      {card.translation && (
+                        <span className="ml-2 text-sm text-stone-500">{card.translation}</span>
+                      )}
+                    </div>
+                    <button type="button" onClick={() => startEdit(card)} className="text-sm text-stone-400 hover:text-amber-700">
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeWord(card.id)}
+                      className="text-sm text-stone-400 hover:text-red-600"
+                    >
+                      删除
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
