@@ -33,15 +33,15 @@ export default function IllustrateButton({ storyId }: IllustrateButtonProps) {
 
   return (
     <div className="mt-4 space-y-2">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <select
           value={style}
           onChange={(e) => setStyle(e.target.value as IllustrationStyle)}
-          className="rounded-lg border border-stone-300 px-3 py-2"
+          className="rounded-xl border border-[#e7dccb] bg-cream px-3 py-2.5 text-sm font-medium shadow-soft"
         >
           {Object.entries(ILLUSTRATION_STYLES).map(([key, { label }]) => (
             <option key={key} value={key}>
-              {label}
+              {label}风格
             </option>
           ))}
         </select>
@@ -49,12 +49,12 @@ export default function IllustrateButton({ storyId }: IllustrateButtonProps) {
           type="button"
           onClick={onClick}
           disabled={loading}
-          className="rounded-lg bg-amber-500 px-5 py-2 font-medium text-white transition-colors hover:bg-amber-600 disabled:opacity-50"
+          className="rounded-xl bg-sun px-5 py-2.5 font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-50"
         >
-          {loading ? '生成插画中(约 1 分钟)…' : '生成插画'}
+          {loading ? '生成插画中(约 1 分钟)…' : '🎨 生成插画'}
         </button>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-coraldeep">{error}</p>}
     </div>
   );
 }

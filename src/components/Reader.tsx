@@ -15,43 +15,6 @@ type Slide =
   | { kind: 'cover'; title: string; imageUrl: string | null }
   | { kind: 'page'; page: StoryPage };
 
-function Highlighted({
-  text,
-  words,
-  onSpeak,
-}: {
-  text: string;
-  words: string[];
-  onSpeak: (word: string) => void;
-}) {
-  if (words.length === 0) return <>{text}</>;
-
-  const escaped = [...words].sort((a, b) => b.length - a.length).map(escapeRegExp);
-  const pattern = new RegExp(`\\b(?:${escaped.join('|')})(?:s|es|ed|ing)?\\b`, 'gi');
-
-  const nodes: React.ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(pattern)) {
-    const index = match.index ?? 0;
-    if (index > last) nodes.push(text.slice(last, index));
-    const word = match[0];
-    nodes.push(
-      <button
-        key={index}
-        type="button"
-        onClick={() => onSpeak(word)}
-        className="rounded bg-amber-200 px-0.5 font-semibold text-inherit transition-colors hover:bg-amber-300"
-      >
-        {word}
-      </button>,
-    );
-    last = index + word.length;
-  }
-  if (last < text.length) nodes.push(text.slice(last));
-
-  return <>{nodes}</>;
-}
-
 const PREFERRED_FEMALE_VOICES = [
   'Samantha',
   'Google US English',
@@ -82,6 +45,35 @@ function pickEnglishVoice(): SpeechSynthesisVoice | null {
     if (match) return match;
   }
   return english[0];
+}
+
+function Highlighted({ text, words, onSpeak }: { text: string; words: string[]; onSpeak: (w: string) => void }) {
+  if (words.length === 0) return <>{text}</>;
+
+  const escaped = [...words].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const pattern = new RegExp(`\\b(?:${escaped.join('|')})(?:s|es|ed|ing)?\\b`, 'gi');
+
+  const nodes: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (index > last) nodes.push(text.slice(last, index));
+    const word = match[0];
+    nodes.push(
+      <button
+        key={index}
+        type="button"
+        onClick={() => onSpeak(word)}
+        className="rounded-md bg-sun/40 px-0.5 font-bold text-inherit transition-colors hover:bg-sun/70"
+      >
+        {word}
+      </button>,
+    );
+    last = index + word.length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+
+  return <>{nodes}</>;
 }
 
 export default function Reader({ title, coverImageUrl, pages, targetWords }: ReaderProps) {
@@ -146,7 +138,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         setReading(false);
         return;
       }
-      setIndex(i + 1); // 第 0 页是封面,正文从 slide 1 开始
+      setIndex(i + 1);
       const utterance = new SpeechSynthesisUtterance(cleanForSpeech(pages[i].text));
       utterance.lang = 'en-US';
       if (voiceRef.current) utterance.voice = voiceRef.current;
@@ -189,30 +181,22 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         touchStartX.current = null;
       }}
     >
-      <div className="min-h-[60vh] rounded-2xl bg-white p-6 shadow-sm">
+      <div className="flex min-h-[62vh] flex-col rounded-3xl bg-cream p-6 shadow-card">
         {slide.kind === 'cover' ? (
-          <div className="flex h-full flex-col items-center justify-center gap-4 py-8">
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6">
             {slide.imageUrl ? (
-              <img
-                src={slide.imageUrl}
-                alt={slide.title}
-                className="w-full aspect-square rounded-xl object-cover"
-              />
+              <img src={slide.imageUrl} alt={slide.title} className="w-full max-w-sm rounded-2xl object-cover shadow-soft" />
             ) : (
-              <div className="flex w-full aspect-square items-center justify-center rounded-xl bg-amber-50 text-6xl">
+              <div className="flex aspect-square w-full max-w-sm items-center justify-center rounded-2xl bg-blush text-8xl">
                 📖
               </div>
             )}
-            <h2 className="text-2xl font-bold">{slide.title}</h2>
+            <h2 className="text-center text-3xl font-bold leading-tight">{slide.title}</h2>
           </div>
         ) : (
-          <div>
+          <div className="flex flex-1 flex-col justify-center">
             {slide.page.imageUrl && (
-              <img
-                src={slide.page.imageUrl}
-                alt=""
-                className="mb-4 w-full aspect-square rounded-xl object-cover"
-              />
+              <img src={slide.page.imageUrl} alt="" className="mb-5 w-full max-w-sm self-center rounded-2xl object-cover shadow-soft" />
             )}
             <p className="text-2xl leading-relaxed">
               <Highlighted text={slide.page.text} words={targetWords} onSpeak={speak} />
@@ -221,25 +205,29 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 flex items-center justify-center gap-1.5">
+        {slides.map((_, i) => (
+          <span
+            key={i}
+            className={`h-2 rounded-full transition-all duration-200 ${i === index ? 'w-5 bg-sun' : 'w-2 bg-[#e7dccb]'}`}
+          />
+        ))}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => go(-1)}
           disabled={index === 0}
-          className="rounded-lg bg-stone-800 px-5 py-2 font-medium text-white transition-colors hover:bg-stone-700 disabled:opacity-30"
+          className="flex-1 rounded-xl bg-ink py-3 font-semibold text-cream transition-colors hover:bg-black/80 disabled:opacity-30"
         >
           ← 上一页
         </button>
-
-        <span className="text-sm text-stone-500">
-          {index + 1} / {total}
-        </span>
-
         <button
           type="button"
           onClick={() => go(1)}
           disabled={index === total - 1}
-          className="rounded-lg bg-amber-500 px-5 py-2 font-medium text-white transition-colors hover:bg-amber-600 disabled:opacity-30"
+          className="flex-1 rounded-xl bg-sun py-3 font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-30"
         >
           下一页 →
         </button>
@@ -251,7 +239,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
             <button
               type="button"
               onClick={() => speak(slide.page.text)}
-              className="rounded-lg border border-stone-300 px-4 py-2 text-sm"
+              className="rounded-full border border-[#e7dccb] bg-cream px-4 py-2 text-sm font-semibold transition-colors hover:bg-blush"
             >
               🔊 朗读本页
             </button>
@@ -259,7 +247,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
           <button
             type="button"
             onClick={reading ? stopReading : startReading}
-            className="rounded-lg border border-amber-300 px-4 py-2 text-sm text-amber-700"
+            className="rounded-full border border-sun bg-sun/20 px-4 py-2 text-sm font-semibold text-[#8a6a00] transition-colors hover:bg-sun/40"
           >
             {reading ? '■ 停止' : '▶ 朗读全文'}
           </button>
@@ -267,7 +255,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
       )}
 
       {slide.kind === 'page' && targetWords.length > 0 && (
-        <p className="mt-2 text-center text-xs text-stone-400">点击高亮单词可听发音</p>
+        <p className="mt-2 text-center text-xs text-inksoft">点击高亮单词可听发音 👆</p>
       )}
     </div>
   );

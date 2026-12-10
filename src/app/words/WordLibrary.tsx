@@ -17,9 +17,9 @@ interface WordLibraryProps {
 }
 
 const LEVEL_OPTIONS = [
-  { value: 'primary-low', label: '小学低段' },
-  { value: 'primary-mid', label: '小学中段' },
-  { value: 'primary-high', label: '小学高段' },
+  { value: 'primary-low', label: '小学低段', emoji: '🐣' },
+  { value: 'primary-mid', label: '小学中段', emoji: '🌱' },
+  { value: 'primary-high', label: '小学高段', emoji: '🌳' },
 ];
 
 export default function WordLibrary({ initialCards }: WordLibraryProps) {
@@ -124,87 +124,89 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
   }
 
   return (
-    <div className="mt-6 space-y-6">
-      <form onSubmit={addWord} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="font-semibold">添加单词卡</h2>
+    <div className="space-y-5">
+      <form onSubmit={addWord} className="space-y-3 rounded-2xl bg-cream p-5 shadow-soft">
+        <h2 className="font-bold">添加单词卡</h2>
         <div className="flex gap-2">
           <input
             value={word}
             onChange={(e) => setWord(e.target.value)}
             placeholder="英文单词,如 apple"
             required
-            className="flex-1 rounded-lg border border-stone-300 px-3 py-2"
+            className="flex-1 rounded-xl border border-[#e7dccb] bg-paper px-4 py-2.5 transition-colors focus:border-sun focus:outline-none"
           />
           <input
             value={translation}
             onChange={(e) => setTranslation(e.target.value)}
             placeholder="释义(可选)"
-            className="flex-1 rounded-lg border border-stone-300 px-3 py-2"
+            className="flex-1 rounded-xl border border-[#e7dccb] bg-paper px-4 py-2.5 transition-colors focus:border-sun focus:outline-none"
           />
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-stone-800 px-4 py-2 text-white transition-colors hover:bg-stone-700 disabled:opacity-50"
+            className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream transition-colors hover:bg-black/80 disabled:opacity-50"
           >
             添加
           </button>
         </div>
       </form>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div className="rounded-2xl bg-cream p-5 shadow-soft">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">单词列表</h2>
-          <span className="text-sm text-stone-500">已选 {selected.size}/5</span>
+          <h2 className="font-bold">单词列表</h2>
+          <span className="rounded-full bg-skysoft px-2.5 py-0.5 text-xs font-semibold text-skydark">
+            已选 {selected.size}/5
+          </span>
         </div>
 
         {cards.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-500">还没有单词,先在上方添加 3–5 个单词吧。</p>
+          <p className="mt-4 rounded-xl bg-paper p-6 text-center text-sm text-inksoft">
+            还没有单词,先在上方添加 3–5 个单词吧 📝
+          </p>
         ) : (
-          <ul className="mt-3 divide-y divide-stone-100">
+          <ul className="mt-3 divide-y divide-paper">
             {cards.map((card) => (
-              <li key={card.id} className="flex items-center gap-3 py-2">
+              <li key={card.id} className="flex items-center gap-3 py-3">
                 <input
                   type="checkbox"
                   checked={selected.has(card.id)}
                   onChange={() => toggle(card.id)}
-                  className="h-4 w-4"
+                  className="h-5 w-5 accent-[#f6b93b]"
                 />
                 {editingId === card.id ? (
                   <div className="flex flex-1 gap-2">
                     <input
                       value={editWord}
                       onChange={(e) => setEditWord(e.target.value)}
-                      className="w-1/2 rounded border border-stone-300 px-2 py-1"
+                      className="w-1/2 rounded-lg border border-[#e7dccb] bg-paper px-2 py-1.5"
                     />
                     <input
                       value={editTranslation}
                       onChange={(e) => setEditTranslation(e.target.value)}
                       placeholder="释义"
-                      className="w-1/2 rounded border border-stone-300 px-2 py-1"
+                      className="w-1/2 rounded-lg border border-[#e7dccb] bg-paper px-2 py-1.5"
                     />
-                    <button type="button" onClick={() => saveEdit(card.id)} className="text-sm text-amber-700">
+                    <button type="button" onClick={() => saveEdit(card.id)} className="text-sm font-semibold text-coraldeep">
                       保存
                     </button>
-                    <button type="button" onClick={() => setEditingId(null)} className="text-sm text-stone-500">
+                    <button type="button" onClick={() => setEditingId(null)} className="text-sm text-inksoft">
                       取消
                     </button>
                   </div>
                 ) : (
                   <>
                     <div className="flex-1">
-                      <span className="font-semibold">{card.word}</span>
-                      {card.translation && (
-                        <span className="ml-2 text-sm text-stone-500">{card.translation}</span>
-                      )}
+                      <span className="text-lg font-bold">{card.word}</span>
+                      {card.translation && <span className="ml-2 text-sm text-inksoft">{card.translation}</span>}
                     </div>
-                    <button type="button" onClick={() => startEdit(card)} className="text-sm text-stone-400 hover:text-amber-700">
-                      编辑
-                    </button>
                     <button
                       type="button"
-                      onClick={() => removeWord(card.id)}
-                      className="text-sm text-stone-400 hover:text-red-600"
+                      onClick={() => startEdit(card)}
+                      className="text-sm text-inksoft hover:text-coraldeep"
                     >
+                      编辑
+                    </button>
+                    <button type="button" onClick={() => removeWord(card.id)} className="text-sm text-inksoft hover:text-coraldeep">
                       删除
                     </button>
                   </>
@@ -215,32 +217,35 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
         )}
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="flex items-center gap-4">
-          <label className="text-sm">
-            <span className="mr-2">难度</span>
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value)}
-              className="rounded-lg border border-stone-300 px-3 py-2"
-            >
+      <div className="rounded-2xl bg-cream p-5 shadow-soft">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-medium text-inksoft">难度</span>
+            <div className="flex gap-2">
               {LEVEL_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setLevel(opt.value)}
+                  className={`rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+                    level === opt.value ? 'bg-sun text-ink shadow-soft' : 'bg-paper text-inksoft hover:bg-blush'
+                  }`}
+                >
+                  {opt.emoji} {opt.label}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
           <button
             type="button"
             onClick={generate}
             disabled={generating || selected.size < 3}
-            className="rounded-lg bg-amber-500 px-5 py-2 font-medium text-white transition-colors hover:bg-amber-600 disabled:opacity-50"
+            className="rounded-xl bg-sun px-6 py-3 text-base font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-50"
           >
-            {generating ? '生成中…' : '生成故事'}
+            {generating ? '生成中…' : '✨ 生成故事'}
           </button>
         </div>
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-coraldeep">{error}</p>}
       </div>
     </div>
   );

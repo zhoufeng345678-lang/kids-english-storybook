@@ -14,18 +14,16 @@ export default function DeleteStoryButton({ storyId }: DeleteStoryButtonProps) {
   async function onDelete() {
     const res = await fetch(`/api/stories/${storyId}`, { method: 'DELETE' });
     const json = await res.json();
-    if (json.success) {
-      router.refresh();
-    }
+    if (json.success) router.refresh();
   }
 
   if (confirming) {
     return (
-      <span className="flex shrink-0 items-center gap-2 text-sm">
-        <button type="button" onClick={onDelete} className="text-red-600 hover:underline">
+      <span className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+        <button type="button" onClick={onDelete} className="text-coraldeep hover:underline">
           确认删除
         </button>
-        <button type="button" onClick={() => setConfirming(false)} className="text-stone-500 hover:underline">
+        <button type="button" onClick={() => setConfirming(false)} className="text-inksoft hover:underline">
           取消
         </button>
       </span>
@@ -36,7 +34,7 @@ export default function DeleteStoryButton({ storyId }: DeleteStoryButtonProps) {
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      className="shrink-0 text-sm text-stone-400 hover:text-red-600"
+      className="shrink-0 text-sm text-inksoft transition-colors hover:text-coraldeep"
     >
       删除
     </button>

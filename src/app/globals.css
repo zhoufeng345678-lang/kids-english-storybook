@@ -1,15 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #faf6ef;
-  --foreground: #2b2622;
+@theme {
+  /* 阳光绘本 · 暖色系 */
+  --color-paper: #fbf6ec;
+  --color-cream: #ffffff;
+  --color-ink: #3b3226;
+  --color-inksoft: #9a8c7b;
+  --color-sun: #f6b93b;
+  --color-sundeep: #e89a0e;
+  --color-coral: #ff7a59;
+  --color-coraldeep: #f25e3d;
+  --color-sky: #4fa8e0;
+  --color-skydark: #2e86c1;
+  --color-grass: #5fb873;
+  --color-blush: #ffe9de;
+  --color-skysoft: #e5f3fc;
+  --color-grasssoft: #e8f6ea;
+
+  --shadow-soft: 0 2px 12px rgba(59, 50, 38, 0.06);
+  --shadow-card: 0 8px 28px rgba(59, 50, 38, 0.1);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
-    system-ui, -apple-system, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, -apple-system, sans-serif;
 }
 
 @media print {
