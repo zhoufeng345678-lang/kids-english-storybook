@@ -21,6 +21,8 @@ export async function POST(
 
   const pages = JSON.parse(story.pages) as StoryPage[];
 
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
+
   const body: unknown = await request.json().catch(() => null);
   const style = (body && typeof body === 'object' && 'style' in body)
     ? String((body as { style?: unknown }).style ?? '')
@@ -32,6 +34,7 @@ export async function POST(
       title: story.title,
       pages,
       style,
+      characterImageUrl: user?.characterImageUrl ?? null,
     });
 
     const updated = await prisma.storyBook.update({

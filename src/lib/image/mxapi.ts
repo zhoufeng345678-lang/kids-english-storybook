@@ -3,6 +3,7 @@ import { type ImageProvider, type GeneratedImage } from './types';
 const BASE_URL = process.env.IMAGE_API_BASE_URL || 'https://open.mxapi.org/v1';
 const API_KEY = process.env.IMAGE_API_KEY;
 const MODEL = process.env.IMAGE_MODEL || 'gpt-image-2';
+const MXAPI_ROOT = 'https://open.mxapi.org';
 
 interface MxapiSuccess {
   data?: { url?: string }[];
@@ -60,4 +61,33 @@ export class MxapiImageProvider implements ImageProvider {
 
 export function getImageProvider(): ImageProvider {
   return new MxapiImageProvider();
+}
+
+export async function uploadToMxapiTempImage(
+  data: Uint8Array,
+  filename: string,
+  contentType: string,
+): Promise<string> {
+  if (!API_KEY) {
+    throw new Error('IMAGE_API_KEY 未配置');
+  }
+
+  const form = new FormData();
+  form.append('image', new Blob([data as unknown as BlobPart], { type: contentType }), filename);
+
+  const res = await fetch(`${MXAPI_ROOT}/api/v2/upload/temp-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${API_KEY}` },
+    body: form,
+  });
+
+  if (!res.ok) {
+    throw new Error(`MXAPI 上传临时图失败 ${res.status}: ${await res.text()}`);
+  }
+  const json = (await res.json()) as { data?: { url?: string } };
+  const url = json.data?.url;
+  if (!url) {
+    throw new Error(`MXAPI 上传临时图无 url: ${JSON.stringify(json)}`);
+  }
+  return `${MXAPI_ROOT}${url}`;
 }

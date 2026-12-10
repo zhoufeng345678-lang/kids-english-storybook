@@ -8,12 +8,13 @@ datasource db {
 }
 
 model User {
-  id           String      @id @default(cuid())
-  username     String      @unique
-  passwordHash String
-  createdAt    DateTime    @default(now())
-  wordCards    WordCard[]
-  storyBooks   StoryBook[]
+  id                String      @id @default(cuid())
+  username          String      @unique
+  passwordHash      String
+  characterImageUrl String?
+  createdAt         DateTime    @default(now())
+  wordCards         WordCard[]
+  storyBooks        StoryBook[]
 }
 
 model WordCard {

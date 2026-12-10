@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import LogoutButton from '@/components/LogoutButton';
 import WordLibrary from './WordLibrary';
+import CharacterUpload from './CharacterUpload';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,7 @@ export default async function WordsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect('/login');
 
+  const user = await prisma.user.findUnique({ where: { id: session.user.id } });
   const cards = await prisma.wordCard.findMany({
     where: { userId: session.user.id },
     orderBy: { createdAt: 'desc' },
@@ -37,6 +39,7 @@ export default async function WordsPage() {
         </nav>
       </header>
 
+      <CharacterUpload currentImageUrl={user?.characterImageUrl ?? null} />
       <WordLibrary initialCards={dtoCards} />
     </main>
   );

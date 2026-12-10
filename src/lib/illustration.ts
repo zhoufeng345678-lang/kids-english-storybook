@@ -1,6 +1,6 @@
-import { mkdir, writeFile } from 'fs/promises';
+import { mkdir, writeFile, readFile } from 'fs/promises';
 import path from 'path';
-import { getImageProvider } from './image/mxapi';
+import { getImageProvider, uploadToMxapiTempImage } from './image/mxapi';
 import { type GeneratedImage } from './image/types';
 import { buildCoverPrompt, buildPagePrompt } from './illustration-prompts';
 import { type StoryPage } from './story';
@@ -13,6 +13,14 @@ function extFromContentType(contentType: string): string {
   if (contentType.includes('gif')) return 'gif';
   if (contentType.includes('webp')) return 'webp';
   return 'png';
+}
+
+function contentTypeFromExt(ext: string): string {
+  if (ext === 'png') return 'image/png';
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'webp') return 'image/webp';
+  return 'image/png';
 }
 
 async function saveImage(image: GeneratedImage, filename: string): Promise<string> {
@@ -28,20 +36,43 @@ export async function generateIllustrations(input: {
   title: string;
   pages: StoryPage[];
   style?: string;
+  characterImageUrl?: string | null;
 }): Promise<{ coverImageUrl: string; pages: StoryPage[] }> {
   const provider = getImageProvider();
 
-  // 1. 先生成封面,确立主角形象与风格
-  const cover = await provider.generateImage(buildCoverPrompt(input.title, input.style));
-  const coverRef = cover.sourceUrl;
+  // 上传主角图到 MXAPI 临时图床,作为角色参考图
+  let characterRef: string | null = null;
+  if (input.characterImageUrl) {
+    const filename = path.basename(input.characterImageUrl);
+    const data = await readFile(path.join(UPLOAD_DIR, filename));
+    const ext = path.extname(filename).replace('.', '');
+    characterRef = await uploadToMxapiTempImage(
+      new Uint8Array(data),
+      filename,
+      contentTypeFromExt(ext),
+    );
+  }
 
-  // 2. 逐页生成,以封面为参考图保持角色一致
+  // 1. 封面:有主角图则以其为参考;否则封面自行确立角色
+  const coverPrompt = characterRef
+    ? `${buildCoverPrompt(input.title, input.style)} The main character is the character shown in the reference image.`
+    : buildCoverPrompt(input.title, input.style);
+  const cover = await provider.generateImage(
+    coverPrompt,
+    undefined,
+    characterRef ? [characterRef] : undefined,
+  );
+
+  // 各页参考图:有主角图用主角图,否则用封面
+  const pageRef = characterRef ?? cover.sourceUrl;
+
+  // 2. 逐页生成,参考图保持角色一致
   const pageImages = await Promise.all(
     input.pages.map((page) =>
       provider.generateImage(
         `${buildPagePrompt(page.text, input.style)} Keep the exact same character appearance as the reference image.`,
         undefined,
-        [coverRef],
+        [pageRef],
       ),
     ),
   );
