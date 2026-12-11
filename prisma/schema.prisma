@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String      @id @default(cuid())
+  username          String      @unique
+  passwordHash      String
+  characterImageUrl String?
+  createdAt         DateTime    @default(now())
+  wordCards         WordCard[]
+  storyBooks        StoryBook[]
+}
+
+model WordCard {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word        String
+  translation String?
+  phonetic    String?
+  example     String?
+  group       String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model StoryBook {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  level         String
+  targetWords   String // JSON-encoded string[]
+  characters    String? // JSON-encoded StoryCharacter[]
+  coverImageUrl String?
+  pages         String // JSON-encoded StoryPage[]
+  style         String?
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
