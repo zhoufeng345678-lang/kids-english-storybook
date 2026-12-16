@@ -1,31 +1,189 @@
 @import "tailwindcss";
 
 @theme {
-  /* 阳光绘本 · 暖色系 */
-  --color-paper: #fbf6ec;
-  --color-cream: #ffffff;
-  --color-ink: #3b3226;
-  --color-inksoft: #9a8c7b;
-  --color-sun: #f6b93b;
-  --color-sundeep: #e89a0e;
-  --color-coral: #ff7a59;
-  --color-coraldeep: #f25e3d;
-  --color-sky: #4fa8e0;
-  --color-skydark: #2e86c1;
-  --color-grass: #5fb873;
-  --color-blush: #ffe9de;
-  --color-skysoft: #e5f3fc;
-  --color-grasssoft: #e8f6ea;
+  /* 苹果式中性色 + 童书温度 */
+  --color-canvas: #f5f5f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #fbfbfd;
+  --color-ink: #1d1d1f;
+  --color-soft: #6e6e73;
+  --color-faint: #86868b;
+  --color-line: #d2d2d7;
+  --color-line-soft: #e8e8ed;
 
-  --shadow-soft: 0 2px 12px rgba(59, 50, 38, 0.06);
-  --shadow-card: 0 8px 28px rgba(59, 50, 38, 0.1);
+  --color-accent: #0071e3;
+  --color-accent-deep: #005fbf;
+  --color-accent-soft: #e8f2ff;
+
+  --color-gold: #f5a623;
+  --color-gold-deep: #b7791f;
+  --color-gold-soft: #fff4dc;
+
+  --color-mint: #248a3d;
+  --color-mint-soft: #e9f9ee;
+
+  --color-danger: #d70015;
+  --color-danger-soft: #fff0ef;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui,
+    sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+    "Songti SC", "Noto Serif SC", serif;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.04), 0 18px 50px rgba(0, 0, 0, 0.08);
+  --shadow-float: 0 24px 70px rgba(0, 0, 0, 0.14);
+
+  --radius-card: 22px;
+
+  --animate-rise: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade: fade 0.3s ease both;
+  --animate-pop: pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: ui-rounded, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    "Noto Sans SC", system-ui, -apple-system, sans-serif;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-[22px] border border-line-soft bg-surface shadow-soft;
+  }
+
+  .card-hover {
+    @apply transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-card;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-deep;
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink hover:border-faint hover:bg-surface-2;
+  }
+
+  .btn-soft {
+    @apply bg-accent-soft text-accent-deep hover:bg-[#dbeaff];
+  }
+
+  .btn-ghost {
+    @apply text-soft hover:bg-black/[0.04] hover:text-ink;
+  }
+
+  .btn-danger {
+    @apply bg-danger-soft text-danger hover:bg-[#ffe1df];
+  }
+
+  .input {
+    /* 16px 以下会触发 iOS Safari 聚焦时自动放大页面 */
+    @apply w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-[16px] text-ink transition placeholder:text-faint focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10;
+  }
+
+  .label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-soft;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-faint;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-surface-2 px-3 py-1 text-xs font-medium text-soft;
+  }
+
+  .chip-active {
+    @apply border-accent/30 bg-accent-soft text-accent-deep;
+  }
+
+  .glass {
+    @apply bg-surface/75 backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  .auth-canvas {
+    background-image:
+      radial-gradient(55% 45% at 12% 8%, rgba(0, 113, 227, 0.1), transparent 70%),
+      radial-gradient(48% 42% at 92% 82%, rgba(245, 166, 35, 0.13), transparent 70%);
+  }
 }
 
 @media print {
@@ -35,6 +193,8 @@ body {
   .print-page {
     break-after: page;
     page-break-after: always;
+    box-shadow: none !important;
+    border: 0 !important;
   }
   body {
     background: #fff;

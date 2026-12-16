@@ -47,7 +47,15 @@ function pickEnglishVoice(): SpeechSynthesisVoice | null {
   return english[0];
 }
 
-function Highlighted({ text, words, onSpeak }: { text: string; words: string[]; onSpeak: (w: string) => void }) {
+function Highlighted({
+  text,
+  words,
+  onSpeak,
+}: {
+  text: string;
+  words: string[];
+  onSpeak: (w: string) => void;
+}) {
   if (words.length === 0) return <>{text}</>;
 
   const escaped = [...words].sort((a, b) => b.length - a.length).map(escapeRegExp);
@@ -64,7 +72,7 @@ function Highlighted({ text, words, onSpeak }: { text: string; words: string[]; 
         key={index}
         type="button"
         onClick={() => onSpeak(word)}
-        className="rounded-md bg-sun/40 px-0.5 font-bold text-inherit transition-colors hover:bg-sun/70"
+        className="rounded-md bg-gold-soft px-0.5 font-semibold text-ink underline decoration-gold decoration-2 underline-offset-4 transition-colors hover:bg-gold/30"
       >
         {word}
       </button>,
@@ -167,6 +175,7 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
   }, []);
 
   const slide = slides[index];
+  const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
 
   return (
     <div
@@ -181,37 +190,69 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
         touchStartX.current = null;
       }}
     >
-      <div className="flex min-h-[62vh] flex-col rounded-3xl bg-cream p-6 shadow-card">
+      <div
+        key={index}
+        className="animate-fade flex min-h-[62vh] flex-col rounded-[26px] border border-line-soft bg-surface p-5 shadow-card sm:p-8"
+      >
         {slide.kind === 'cover' ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-5 py-6">
+          <div className="flex flex-1 flex-col items-center justify-center gap-6 py-6">
             {slide.imageUrl ? (
-              <img src={slide.imageUrl} alt={slide.title} className="w-full max-w-sm rounded-2xl object-cover shadow-soft" />
+              <img
+                src={slide.imageUrl}
+                alt={slide.title}
+                className="w-full max-w-sm rounded-2xl object-cover shadow-soft"
+              />
             ) : (
-              <div className="flex aspect-square w-full max-w-sm items-center justify-center rounded-2xl bg-blush text-8xl">
+              <div className="flex aspect-square w-full max-w-sm items-center justify-center rounded-2xl bg-gradient-to-br from-accent-soft via-surface to-gold-soft text-8xl">
                 📖
               </div>
             )}
-            <h2 className="text-center text-3xl font-bold leading-tight">{slide.title}</h2>
+            <div className="text-center">
+              <p className="eyebrow">A Little Story</p>
+              <h2
+                lang="en"
+                className="mt-2 font-serif text-[32px] leading-tight tracking-[-0.01em] sm:text-[38px]"
+              >
+                {slide.title}
+              </h2>
+            </div>
           </div>
         ) : (
           <div className="flex flex-1 flex-col justify-center">
             {slide.page.imageUrl && (
-              <img src={slide.page.imageUrl} alt="" className="mb-5 w-full max-w-sm self-center rounded-2xl object-cover shadow-soft" />
+              <img
+                src={slide.page.imageUrl}
+                alt=""
+                className="mb-6 w-full max-w-sm self-center rounded-2xl object-cover shadow-soft"
+              />
             )}
-            <p className="text-2xl leading-relaxed">
-              <Highlighted text={slide.page.text} words={targetWords} onSpeak={speak} />
+            <p
+              lang="en"
+              className="font-serif text-[23px] leading-[1.65] text-ink sm:text-[27px]"
+            >
+              <Highlighted
+                text={slide.page.text}
+                words={targetWords}
+                onSpeak={speak}
+              />
             </p>
           </div>
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-1.5">
-        {slides.map((_, i) => (
-          <span
-            key={i}
-            className={`h-2 rounded-full transition-all duration-200 ${i === index ? 'w-5 bg-sun' : 'w-2 bg-[#e7dccb]'}`}
+      <div className="mt-5">
+        <div className="h-1 overflow-hidden rounded-full bg-line-soft">
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
+            style={{ width: `${progress}%` }}
           />
-        ))}
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[11px] font-medium text-faint">
+          <span>{slide.kind === 'cover' ? '封面' : `第 ${slide.page.index + 1} 页`}</span>
+          <span aria-live="polite">
+            {index + 1} / {total}
+          </span>
+        </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
@@ -219,43 +260,73 @@ export default function Reader({ title, coverImageUrl, pages, targetWords }: Rea
           type="button"
           onClick={() => go(-1)}
           disabled={index === 0}
-          className="flex-1 rounded-xl bg-ink py-3 font-semibold text-cream transition-colors hover:bg-black/80 disabled:opacity-30"
+          aria-label="上一页"
+          className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface text-soft shadow-soft transition hover:border-faint hover:text-ink disabled:opacity-30"
         >
-          ← 上一页
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="m14.5 5-7 7 7 7"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
-        <button
-          type="button"
-          onClick={() => go(1)}
-          disabled={index === total - 1}
-          className="flex-1 rounded-xl bg-sun py-3 font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-30"
-        >
-          下一页 →
-        </button>
-      </div>
 
-      {pages.length > 0 && (
-        <div className="mt-3 flex items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2">
           {slide.kind === 'page' && (
             <button
               type="button"
               onClick={() => speak(slide.page.text)}
-              className="rounded-full border border-[#e7dccb] bg-cream px-4 py-2 text-sm font-semibold transition-colors hover:bg-blush"
+              className="btn btn-secondary px-4 py-2.5 text-[13px] sm:py-2"
             >
-              🔊 朗读本页
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M4 9v6h4l5 4V5L8 9H4Z"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path d="M16.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              朗读本页
             </button>
           )}
           <button
             type="button"
             onClick={reading ? stopReading : startReading}
-            className="rounded-full border border-sun bg-sun/20 px-4 py-2 text-sm font-semibold text-[#8a6a00] transition-colors hover:bg-sun/40"
+            className={`btn px-4 py-2.5 text-[13px] sm:py-2 ${
+              reading ? 'btn-danger' : 'btn-soft'
+            }`}
           >
-            {reading ? '■ 停止' : '▶ 朗读全文'}
+            {reading ? '停止朗读' : '朗读全文'}
           </button>
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={() => go(1)}
+          disabled={index === total - 1}
+          aria-label="下一页"
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-soft transition hover:bg-accent-deep disabled:opacity-30"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="m9.5 5 7 7-7 7"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
 
       {slide.kind === 'page' && targetWords.length > 0 && (
-        <p className="mt-2 text-center text-xs text-inksoft">点击高亮单词可听发音 👆</p>
+        <p className="mt-3 text-center text-[11px] text-faint">
+          点击高亮单词可以听发音
+        </p>
       )}
     </div>
   );

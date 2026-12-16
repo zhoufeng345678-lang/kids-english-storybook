@@ -41,7 +41,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     await rm(path.join(UPLOAD_DIR, path.basename(user.characterImageUrl)), { force: true });
   }
 
-  const filename = `char-${session.user.id}.png`;
+  // 文件名带时间戳,避免移动端浏览器/缓存继续使用旧主角图
+  const filename = `char-${session.user.id}-${Date.now()}.png`;
   await mkdir(UPLOAD_DIR, { recursive: true });
   await writeFile(path.join(UPLOAD_DIR, filename), data);
 

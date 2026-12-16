@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { rm } from 'fs/promises';
-import path from 'path';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { type StoryPage } from '@/lib/story';
+import { removeStorageFile, removeStoryVideos } from '@/lib/storage-cleanup';
 
 export async function DELETE(
   _request: Request,
@@ -19,13 +19,15 @@ export async function DELETE(
     return NextResponse.json({ success: false, error: '未找到' }, { status: 404 });
   }
 
+  const pages = JSON.parse(existing.pages) as StoryPage[];
+
   await prisma.storyBook.delete({ where: { id } });
 
-  // 清理生成的视频文件(忽略不存在)
-  const videoDir = path.join(process.cwd(), 'storage', 'videos');
+  // 清理该故事的插画与视频文件(忽略不存在)
   await Promise.all([
-    rm(path.join(videoDir, `story-${id}.mp4`), { force: true }),
-    rm(path.join(videoDir, `story-${id}-ai.mp4`), { force: true }),
+    removeStorageFile(existing.coverImageUrl),
+    ...pages.map((page) => removeStorageFile(page.imageUrl)),
+    removeStoryVideos(id),
   ]);
 
   return NextResponse.json({ success: true });

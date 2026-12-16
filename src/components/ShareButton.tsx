@@ -20,9 +20,9 @@ export default function ShareButton({ storyId }: ShareButtonProps) {
     <button
       type="button"
       onClick={copy}
-      className="rounded-xl bg-cream px-4 py-2 text-sm font-semibold shadow-soft transition-colors hover:bg-blush"
+      className="btn btn-secondary px-4 py-2 text-[13px]"
     >
-      {copied ? '已复制 ✓' : '分享'}
+      {copied ? '已复制链接' : '分享'}
     </button>
   );
 }

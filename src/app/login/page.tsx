@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import AuthShell from '@/components/AuthShell';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,65 +18,76 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const res = await signIn('credentials', { username, password, redirect: false });
-    if (res?.ok) {
-      router.push('/words');
-      router.refresh();
-    } else {
+    try {
+      const res = await signIn('credentials', { username, password, redirect: false });
+      if (res?.ok) {
+        router.push('/words');
+        router.refresh();
+        return;
+      }
       setError('用户名或密码错误');
+    } catch {
+      setError('登录失败,请稍后重试');
+    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6">
-      <div className="mb-6 text-center">
-        <div className="text-5xl">📚</div>
-        <h1 className="mt-3 text-2xl font-bold">儿童英语绘本</h1>
-        <p className="mt-1 text-sm text-inksoft">把单词变成孩子喜欢的故事</p>
-      </div>
+    <AuthShell>
+      <div className="animate-rise rounded-[26px] border border-line-soft bg-surface p-6 shadow-card sm:p-8">
+        <h2 className="text-[26px] font-semibold tracking-tight">欢迎回来</h2>
+        <p className="mt-1 text-[14px] text-soft">登录后继续创作绘本</p>
 
-      <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-3xl bg-cream p-8 shadow-card">
-        <label className="block text-sm font-medium">
-          <span>用户名</span>
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username"
-            required
-            className="mt-1.5 w-full rounded-xl border border-[#e7dccb] bg-paper px-4 py-3 transition-colors focus:border-sun focus:outline-none"
-          />
-        </label>
+        <form onSubmit={onSubmit} className="mt-6 space-y-4">
+          <label className="block">
+            <span className="label">用户名</span>
+            <input
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+              className="input py-3"
+            />
+          </label>
 
-        <label className="block text-sm font-medium">
-          <span>密码</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            className="mt-1.5 w-full rounded-xl border border-[#e7dccb] bg-paper px-4 py-3 transition-colors focus:border-sun focus:outline-none"
-          />
-        </label>
+          <label className="block">
+            <span className="label">密码</span>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className="input py-3"
+            />
+          </label>
 
-        {error && <p className="text-sm text-coraldeep">{error}</p>}
+          {error && (
+            <p role="alert" className="text-[13px] text-danger">
+              {error}
+            </p>
+          )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-xl bg-sun py-3 font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-50"
-        >
-          {loading ? '登录中…' : '登录'}
-        </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn btn-primary w-full py-3 text-[15px]"
+          >
+            {loading ? '登录中…' : '登录'}
+          </button>
+        </form>
 
-        <p className="text-center text-sm text-inksoft">
-          还没有账号？{' '}
-          <Link href="/register" className="font-semibold text-coraldeep hover:underline">
-            注册
+        <p className="mt-6 text-center text-[13px] text-soft">
+          还没有账号?{' '}
+          <Link
+            href="/register"
+            className="font-semibold text-accent-deep transition hover:text-accent"
+          >
+            创建账号
           </Link>
         </p>
-      </form>
-    </main>
+      </div>
+    </AuthShell>
   );
 }
