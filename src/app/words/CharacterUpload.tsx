@@ -11,72 +11,118 @@ export default function CharacterUpload({ currentImageUrl }: CharacterUploadProp
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [imageUrl, setImageUrl] = useState(currentImageUrl);
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // 重置 input,允许连续选择同一张图片(移动端常见问题)
+    e.target.value = '';
     if (!file) return;
     setBusy(true);
     setError('');
-    const form = new FormData();
-    form.append('image', file);
-    const res = await fetch('/api/character', { method: 'POST', body: form });
-    const json = await res.json();
-    if (!json.success) {
-      setError(json.error ?? '上传失败');
+    try {
+      const form = new FormData();
+      form.append('image', file);
+      const res = await fetch('/api/character', { method: 'POST', body: form });
+      const json = await res.json();
+      if (!json.success) {
+        setError(json.error ?? '上传失败');
+        return;
+      }
+      setImageUrl(json.data.characterImageUrl);
+      router.refresh();
+    } catch {
+      setError('网络错误,请稍后重试');
+    } finally {
       setBusy(false);
-      return;
     }
-    setBusy(false);
-    router.refresh();
   }
 
   async function onRemove() {
     setBusy(true);
     setError('');
-    const res = await fetch('/api/character', { method: 'DELETE' });
-    const json = await res.json();
-    setBusy(false);
-    if (json.success) router.refresh();
+    try {
+      const res = await fetch('/api/character', { method: 'DELETE' });
+      const json = await res.json();
+      if (json.success) {
+        setImageUrl(null);
+        router.refresh();
+      }
+    } catch {
+      setError('网络错误,请稍后重试');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="rounded-2xl bg-cream p-5 shadow-soft">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">主角形象</h2>
-        <span className="rounded-full bg-skysoft px-2.5 py-0.5 text-xs font-semibold text-skydark">可选</span>
+    <div className="card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-[15px] font-semibold">主角形象</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-faint">
+            可选,让故事里的主角更像孩子熟悉的人
+          </p>
+        </div>
+        <span className="chip shrink-0 px-2 py-0.5">可选</span>
       </div>
 
-      {currentImageUrl ? (
-        <div className="mt-3 flex items-center gap-4">
+      {imageUrl ? (
+        <div className="mt-4 flex items-center gap-3.5">
           <img
-            src={currentImageUrl}
+            src={imageUrl}
             alt="主角形象"
-            className="h-16 w-16 rounded-full border-4 border-blush object-cover shadow-soft"
+            className="h-14 w-14 rounded-2xl border border-line-soft object-cover shadow-soft"
           />
-          <div className="flex flex-col gap-1">
-            <label className="cursor-pointer text-sm font-semibold text-coraldeep hover:underline">
+          <div className="flex items-center gap-2">
+            <label className="btn btn-soft cursor-pointer px-3 py-2 text-[13px] sm:py-1.5 sm:text-[12px]">
               {busy ? '处理中…' : '更换图片'}
-              <input type="file" accept="image/*" className="hidden" onChange={onFileChange} disabled={busy} />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={onFileChange}
+                disabled={busy}
+              />
             </label>
             <button
               type="button"
               onClick={onRemove}
               disabled={busy}
-              className="text-left text-sm text-inksoft hover:text-coraldeep"
+              className="btn btn-ghost px-3 py-2 text-[13px] hover:text-danger sm:py-1.5 sm:text-[12px]"
             >
               移除
             </button>
           </div>
         </div>
       ) : (
-        <label className="mt-3 flex cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-[#e7dccb] bg-paper px-4 py-6 text-sm font-semibold text-coraldeep transition-colors hover:border-sun hover:bg-blush/40">
-          {busy ? '处理中…' : '📷 上传主角图片'}
-          <input type="file" accept="image/*" className="hidden" onChange={onFileChange} disabled={busy} />
+        <label className="mt-4 flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-canvas/60 px-4 py-5 text-center transition hover:border-accent/50 hover:bg-accent-soft/40">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-soft shadow-soft">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+              <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" strokeWidth="2" />
+              <circle cx="9" cy="10" r="1.6" fill="currentColor" />
+              <path d="m5 17 4.5-4 3 2.5L17 11l2 2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+          <span className="text-[13px] font-semibold text-accent-deep">
+            {busy ? '处理中…' : '上传主角图片'}
+          </span>
+          <span className="text-[11px] text-faint">自动裁剪为正方形,可传孩子照片</span>
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={onFileChange}
+            disabled={busy}
+          />
         </label>
       )}
 
-      <p className="mt-2 text-xs text-inksoft">上传后自动裁剪为正方形,生成的故事会以该形象作为主角(可传孩子的照片)</p>
-      {error && <p className="mt-2 text-sm text-coraldeep">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-[13px] text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

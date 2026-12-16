@@ -1,65 +1,110 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { type Level } from '@/lib/story';
+import { collectGroups, filterWordCards } from '@/lib/word-utils';
+import AddWordForm from './AddWordForm';
+import GenerateDock from './GenerateDock';
+import GeneratePanel from './GeneratePanel';
+import WordRow from './WordRow';
+import { type WordCardDto } from './types';
 
-interface WordCardDto {
-  id: string;
-  word: string;
-  translation: string | null;
-  phonetic: string | null;
-  example: string | null;
-  group: string | null;
-}
+const MAX_SELECTED = 5;
+const MIN_SELECTED = 3;
 
 interface WordLibraryProps {
   initialCards: WordCardDto[];
+  characterPanel?: React.ReactNode;
 }
 
-const LEVEL_OPTIONS = [
-  { value: 'primary-low', label: '小学低段', emoji: '🐣' },
-  { value: 'primary-mid', label: '小学中段', emoji: '🌱' },
-  { value: 'primary-high', label: '小学高段', emoji: '🌳' },
-];
-
-export default function WordLibrary({ initialCards }: WordLibraryProps) {
+export default function WordLibrary({ initialCards, characterPanel }: WordLibraryProps) {
   const router = useRouter();
   const [cards, setCards] = useState<WordCardDto[]>(initialCards);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [level, setLevel] = useState('primary-low');
+  const [level, setLevel] = useState<Level>('primary-low');
   const [pageCount, setPageCount] = useState(6);
-  const [word, setWord] = useState('');
-  const [translation, setTranslation] = useState('');
+  const [query, setQuery] = useState('');
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editWord, setEditWord] = useState('');
-  const [editTranslation, setEditTranslation] = useState('');
+  const [typing, setTyping] = useState(false);
 
-  async function addWord(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    const res = await fetch('/api/words', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ word, translation: translation || undefined }),
-    });
-    const json = await res.json();
-    setBusy(false);
-    if (!json.success) {
-      setError(json.error ?? '添加失败');
-      return;
+  useEffect(() => {
+    function onFocusIn(event: FocusEvent) {
+      const target = event.target;
+      if (target instanceof HTMLTextAreaElement) {
+        setTyping(true);
+        return;
+      }
+      if (target instanceof HTMLInputElement) {
+        const nonTextTypes = ['checkbox', 'file', 'radio', 'range', 'color'];
+        if (!nonTextTypes.includes(target.type)) setTyping(true);
+      }
     }
-    setCards((prev) => [json.data, ...prev]);
-    setWord('');
-    setTranslation('');
+    function onFocusOut() {
+      setTyping(false);
+    }
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
+  const groups = useMemo(() => collectGroups(cards), [cards]);
+  const activeGroup = groupFilter && groups.includes(groupFilter) ? groupFilter : null;
+  const visibleCards = useMemo(
+    () => filterWordCards(cards, query, activeGroup),
+    [cards, query, activeGroup],
+  );
+  const selectedWords = useMemo(
+    () => cards.filter((card) => selected.has(card.id)),
+    [cards, selected],
+  );
+
+  function handleAdded(card: WordCardDto) {
+    setCards((prev) => [card, ...prev]);
+    setError('');
   }
 
-  async function removeWord(id: string) {
-    await fetch(`/api/words/${id}`, { method: 'DELETE' });
-    setCards((prev) => prev.filter((c) => c.id !== id));
+  function handleUpdated(card: WordCardDto) {
+    setCards((prev) => prev.map((item) => (item.id === card.id ? card : item)));
+  }
+
+  function handleRemoved(id: string) {
+    const removed = cards.find((card) => card.id === id);
+    setCards((prev) => prev.filter((card) => card.id !== id));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    if (groupFilter && removed?.group === groupFilter) {
+      const stillExists = cards.some(
+        (card) => card.id !== id && card.group === groupFilter,
+      );
+      if (!stillExists) setGroupFilter(null);
+    }
+  }
+
+  function toggle(id: string) {
+    if (!selected.has(id) && selected.size >= MAX_SELECTED) {
+      setError(`最多选择 ${MAX_SELECTED} 个单词`);
+      return;
+    }
+    setError('');
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function removeFromSelection(id: string) {
+    setError('');
     setSelected((prev) => {
       const next = new Set(prev);
       next.delete(id);
@@ -67,199 +112,161 @@ export default function WordLibrary({ initialCards }: WordLibraryProps) {
     });
   }
 
-  function startEdit(card: WordCardDto) {
-    setEditingId(card.id);
-    setEditWord(card.word);
-    setEditTranslation(card.translation ?? '');
-  }
-
-  async function saveEdit(id: string) {
-    setBusy(true);
-    setError('');
-    const res = await fetch(`/api/words/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ word: editWord, translation: editTranslation || undefined }),
-    });
-    const json = await res.json();
-    setBusy(false);
-    if (!json.success) {
-      setError(json.error ?? '保存失败');
-      return;
-    }
-    setCards((prev) => prev.map((c) => (c.id === id ? json.data : c)));
-    setEditingId(null);
-  }
-
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else if (next.size < 5) {
-        next.add(id);
-      }
-      return next;
-    });
-  }
-
   async function generate() {
-    if (selected.size < 3) {
-      setError('至少选择 3 个单词');
+    if (selected.size < MIN_SELECTED) {
+      setError(`至少选择 ${MIN_SELECTED} 个单词`);
       return;
     }
+
     setGenerating(true);
     setError('');
-    const res = await fetch('/api/stories', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wordIds: Array.from(selected), level, pageCount }),
-    });
-    const json = await res.json();
-    if (!json.success) {
+    try {
+      const res = await fetch('/api/stories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wordIds: Array.from(selected), level, pageCount }),
+      });
+      const json = await res.json();
+      if (!json.success) {
+        setError(json.error ?? '生成失败');
+        setGenerating(false);
+        return;
+      }
+      router.push(`/stories/${json.data.id}`);
+    } catch {
+      setError('网络错误,请稍后重试');
       setGenerating(false);
-      setError(json.error ?? '生成失败');
-      return;
     }
-    router.push(`/stories/${json.data.id}`);
   }
 
+  const generationProps = {
+    level,
+    onLevelChange: setLevel,
+    pageCount,
+    onPageCountChange: setPageCount,
+    onGenerate: generate,
+    generating,
+    error,
+  };
+
   return (
-    <div className="space-y-5">
-      <form onSubmit={addWord} className="space-y-3 rounded-2xl bg-cream p-5 shadow-soft">
-        <h2 className="font-bold">添加单词卡</h2>
-        <div className="flex gap-2">
-          <input
-            value={word}
-            onChange={(e) => setWord(e.target.value)}
-            placeholder="英文单词,如 apple"
-            required
-            className="flex-1 rounded-xl border border-[#e7dccb] bg-paper px-4 py-2.5 transition-colors focus:border-sun focus:outline-none"
-          />
-          <input
-            value={translation}
-            onChange={(e) => setTranslation(e.target.value)}
-            placeholder="释义(可选)"
-            className="flex-1 rounded-xl border border-[#e7dccb] bg-paper px-4 py-2.5 transition-colors focus:border-sun focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-xl bg-ink px-4 py-2.5 font-semibold text-cream transition-colors hover:bg-black/80 disabled:opacity-50"
-          >
-            添加
-          </button>
-        </div>
-      </form>
+    <>
+      <div className="mt-7 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_356px]">
+        <div className="min-w-0 space-y-5">
+          <AddWordForm onAdded={handleAdded} />
 
-      <div className="rounded-2xl bg-cream p-5 shadow-soft">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold">单词列表</h2>
-          <span className="rounded-full bg-skysoft px-2.5 py-0.5 text-xs font-semibold text-skydark">
-            已选 {selected.size}/5
-          </span>
-        </div>
+          <section className="card overflow-hidden" aria-labelledby="word-list-heading">
+            <header className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+              <div>
+                <h2 id="word-list-heading" className="text-[17px] font-semibold">
+                  单词列表
+                </h2>
+                <p className="mt-0.5 text-xs text-faint">
+                  {visibleCards.length} / {cards.length} 个单词
+                </p>
+              </div>
+              <span className={`chip px-2.5 py-0.5 ${selected.size >= MIN_SELECTED ? 'chip-active' : ''}`}>
+                已选 {selected.size}/5
+              </span>
+            </header>
 
-        {cards.length === 0 ? (
-          <p className="mt-4 rounded-xl bg-paper p-6 text-center text-sm text-inksoft">
-            还没有单词,先在上方添加 3–5 个单词吧 📝
-          </p>
-        ) : (
-          <ul className="mt-3 divide-y divide-paper">
-            {cards.map((card) => (
-              <li key={card.id} className="flex items-center gap-3 py-3">
-                <input
-                  type="checkbox"
-                  checked={selected.has(card.id)}
-                  onChange={() => toggle(card.id)}
-                  className="h-5 w-5 accent-[#f6b93b]"
-                />
-                {editingId === card.id ? (
-                  <div className="flex flex-1 gap-2">
-                    <input
-                      value={editWord}
-                      onChange={(e) => setEditWord(e.target.value)}
-                      className="w-1/2 rounded-lg border border-[#e7dccb] bg-paper px-2 py-1.5"
-                    />
-                    <input
-                      value={editTranslation}
-                      onChange={(e) => setEditTranslation(e.target.value)}
-                      placeholder="释义"
-                      className="w-1/2 rounded-lg border border-[#e7dccb] bg-paper px-2 py-1.5"
-                    />
-                    <button type="button" onClick={() => saveEdit(card.id)} className="text-sm font-semibold text-coraldeep">
-                      保存
-                    </button>
-                    <button type="button" onClick={() => setEditingId(null)} className="text-sm text-inksoft">
-                      取消
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex-1">
-                      <span className="text-lg font-bold">{card.word}</span>
-                      {card.translation && <span className="ml-2 text-sm text-inksoft">{card.translation}</span>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => startEdit(card)}
-                      className="text-sm text-inksoft hover:text-coraldeep"
-                    >
-                      编辑
-                    </button>
-                    <button type="button" onClick={() => removeWord(card.id)} className="text-sm text-inksoft hover:text-coraldeep">
-                      删除
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="rounded-2xl bg-cream p-5 shadow-soft">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium text-inksoft">难度</span>
-            <div className="flex gap-2">
-              {LEVEL_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setLevel(opt.value)}
-                  className={`rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-                    level === opt.value ? 'bg-sun text-ink shadow-soft' : 'bg-paper text-inksoft hover:bg-blush'
-                  }`}
+            <div className="px-5 pb-4 pt-4">
+              <div className="relative">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint"
                 >
-                  {opt.emoji} {opt.label}
-                </button>
-              ))}
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" />
+                  <path d="m16 16 4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜索单词、释义或音标"
+                  aria-label="搜索单词"
+                  className="input pl-10"
+                />
+              </div>
+
+              {groups.length > 0 && (
+                <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setGroupFilter(null)}
+                    aria-pressed={activeGroup === null}
+                    className={`chip shrink-0 px-3.5 py-1.5 text-[13px] sm:px-3 sm:py-1 sm:text-xs ${activeGroup === null ? 'chip-active' : 'hover:text-ink'}`}
+                  >
+                    全部
+                  </button>
+                  {groups.map((group) => (
+                    <button
+                      key={group}
+                      type="button"
+                      onClick={() => setGroupFilter(group)}
+                      aria-pressed={activeGroup === group}
+                      className={`chip shrink-0 px-3.5 py-1.5 text-[13px] sm:px-3 sm:py-1 sm:text-xs ${
+                        activeGroup === group ? 'chip-active' : 'hover:text-ink'
+                      }`}
+                    >
+                      {group}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <span className="ml-2 text-sm font-medium text-inksoft">页数</span>
-            <select
-              value={pageCount}
-              onChange={(e) => setPageCount(Number(e.target.value))}
-              className="rounded-xl border border-[#e7dccb] bg-paper px-3 py-2 text-sm font-semibold"
-            >
-              {[5, 6, 7, 8, 9, 10].map((n) => (
-                <option key={n} value={n}>
-                  {n} 页
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            onClick={generate}
-            disabled={generating || selected.size < 3}
-            className="rounded-xl bg-sun px-6 py-3 text-base font-bold text-ink shadow-soft transition-colors hover:bg-sundeep disabled:opacity-50"
-          >
-            {generating ? '生成中…' : '✨ 生成故事'}
-          </button>
+
+            {visibleCards.length === 0 ? (
+              <div className="border-t border-line-soft px-5 py-12 text-center">
+                <p className="text-sm text-soft">
+                  {cards.length === 0 ? '还没有单词,先添加 3–5 个吧' : '没有匹配的单词'}
+                </p>
+                {cards.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      setGroupFilter(null);
+                    }}
+                    className="btn btn-soft mt-4 px-4 py-1.5 text-[13px]"
+                  >
+                    清除筛选
+                  </button>
+                )}
+              </div>
+            ) : (
+              <ul className="divide-y divide-line-soft border-t border-line-soft">
+                {visibleCards.map((card) => (
+                  <WordRow
+                    key={card.id}
+                    card={card}
+                    selected={selected.has(card.id)}
+                    onToggle={toggle}
+                    onUpdated={handleUpdated}
+                    onRemoved={handleRemoved}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-        {error && <p className="mt-3 text-sm text-coraldeep">{error}</p>}
+
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-20">
+          <div className="hidden lg:block">
+            <GeneratePanel
+              selectedWords={selectedWords}
+              onRemoveWord={removeFromSelection}
+              {...generationProps}
+            />
+          </div>
+          {characterPanel}
+        </aside>
       </div>
-    </div>
+
+      <GenerateDock selectedCount={selected.size} suppressed={typing} {...generationProps} />
+    </>
   );
 }

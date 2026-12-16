@@ -18,36 +18,45 @@ export default async function ExportPage({ params }: { params: Promise<{ id: str
   const pages = JSON.parse(story.pages) as StoryPage[];
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
-      <div className="no-print mb-6 flex items-center justify-between">
-        <Link href={`/stories/${story.id}`} className="text-sm text-amber-700">
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+      <div className="no-print mb-6 flex items-center justify-between gap-3">
+        <Link href={`/stories/${story.id}`} className="btn btn-ghost -ml-3 px-3 py-1.5 text-[13px]">
           ← 返回阅读
         </Link>
         <PrintButton />
       </div>
 
       <div className="space-y-6">
-        <section className="print-page rounded-2xl bg-white p-8 text-center shadow-sm">
+        <section className="print-page card p-8 text-center sm:p-10">
           {story.coverImageUrl && (
             <img
               src={story.coverImageUrl}
               alt={story.title}
-              className="mx-auto w-full max-w-sm aspect-square rounded-xl object-cover"
+              className="mx-auto aspect-square w-full max-w-sm rounded-2xl object-cover"
             />
           )}
-          <h1 className="mt-6 text-3xl font-bold">{story.title}</h1>
+          <p className="eyebrow mt-7">A Little Story</p>
+          <h1
+            lang="en"
+            className="mt-2 font-serif text-[34px] leading-tight tracking-[-0.01em]"
+          >
+            {story.title}
+          </h1>
         </section>
 
-        {pages.map((page) => (
-          <section key={page.index} className="print-page rounded-2xl bg-white p-8 shadow-sm">
+        {pages.map((page, i) => (
+          <section key={page.index} className="print-page card p-8 sm:p-10">
             {page.imageUrl && (
               <img
                 src={page.imageUrl}
                 alt=""
-                className="mx-auto mb-6 w-full max-w-sm aspect-square rounded-xl object-cover"
+                className="mx-auto mb-6 aspect-square w-full max-w-sm rounded-2xl object-cover"
               />
             )}
-            <p className="text-xl leading-relaxed">{page.text}</p>
+            <p lang="en" className="font-serif text-[21px] leading-[1.65]">
+              {page.text}
+            </p>
+            <p className="mt-6 text-right text-[11px] text-faint">第 {i + 1} 页</p>
           </section>
         ))}
       </div>

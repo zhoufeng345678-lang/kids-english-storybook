@@ -9,6 +9,10 @@ const execFileAsync = promisify(execFile);
 
 const STORAGE_DIR = path.join(process.cwd(), 'storage', 'videos');
 const TTS_VOICE = process.env.TTS_VOICE || 'Samantha';
+const LINUX_TTS_VOICE = process.env.LINUX_TTS_VOICE || 'en-US-JennyNeural';
+
+// edge-tts 在国内服务器可能被拦截(403),失败一次后本次进程内直接走离线 espeak-ng
+let edgeTtsDisabled = process.env.DISABLE_EDGE_TTS === '1';
 
 interface VideoSlide {
   imagePath: string;
@@ -20,8 +24,60 @@ function imageUrlToPath(imageUrl: string): string {
   return path.join(process.cwd(), 'storage', rel);
 }
 
-async function generateNarration(text: string, outPath: string): Promise<void> {
-  await execFileAsync('say', ['-v', TTS_VOICE, '-o', outPath, cleanForSpeech(text)]);
+async function generateNarration(
+  text: string,
+  workDir: string,
+  index: number,
+): Promise<string> {
+  const cleaned = cleanForSpeech(text);
+
+  if (process.platform === 'darwin') {
+    const outPath = path.join(workDir, `narr-${index}.m4a`);
+    await execFileAsync('say', ['-v', TTS_VOICE, '-o', outPath, cleaned]);
+    return outPath;
+  }
+
+  if (!edgeTtsDisabled) {
+    const mp3Path = path.join(workDir, `narr-${index}.mp3`);
+    try {
+      await execFileAsync(
+        'edge-tts',
+        ['--voice', LINUX_TTS_VOICE, '--text', cleaned, '--write-media', mp3Path],
+        { timeout: 15000 },
+      );
+      return mp3Path;
+    } catch (error) {
+      edgeTtsDisabled = true;
+      console.warn('[video] edge-tts 不可用,回退到 espeak-ng:', error);
+    }
+  }
+
+  const wavPath = path.join(workDir, `narr-${index}.wav`);
+  try {
+    await execFileAsync(
+      'espeak-ng',
+      ['-v', 'en-us', '-s', '150', '-w', wavPath, cleaned],
+      { timeout: 30000 },
+    );
+    return wavPath;
+  } catch (error) {
+    console.warn('[video] espeak-ng 不可用,生成无声旁白:', error);
+  }
+
+  // 最后兜底:静音音轨,保证视频仍能生成
+  await execFileAsync('ffmpeg', [
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'anullsrc=r=22050:cl=mono',
+    '-t',
+    '3',
+    '-c:a',
+    'pcm_s16le',
+    wavPath,
+  ]);
+  return wavPath;
 }
 
 async function getDuration(filePath: string): Promise<number> {
@@ -39,8 +95,7 @@ async function getDuration(filePath: string): Promise<number> {
 }
 
 async function buildSegment(slide: VideoSlide, index: number, workDir: string): Promise<string> {
-  const narrationFile = path.join(workDir, `narr-${index}.m4a`);
-  await generateNarration(slide.subtitle, narrationFile);
+  const narrationFile = await generateNarration(slide.subtitle, workDir, index);
   const narrationDuration = await getDuration(narrationFile);
   const duration = narrationDuration + 1; // 每页旁白后留 1s 停顿
 
